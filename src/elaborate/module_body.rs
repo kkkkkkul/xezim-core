@@ -471,13 +471,21 @@ pub fn elaborate_module_with_defs(
                     }
                 }
                 // §6.20.2 unpacked-array parameter: `u32_t A[N] = {a, b}`.
-                if !assign.dimensions.is_empty() {
+                // A typedef'd array type carries its dimensions in the
+                // typedef, not the declarator (§7.4.2).
+                let td_dims = if assign.dimensions.is_empty() {
+                    typedef_array_dims(data_type, &elab)
+                } else {
+                    None
+                };
+                if !assign.dimensions.is_empty() || td_dims.is_some() {
+                    let dims = td_dims.as_deref().unwrap_or(&assign.dimensions);
                     let ov = param_overrides.get(&assign.name.name).cloned();
                     if register_array_param(
                         &mut elab,
                         "",
                         &assign.name.name,
-                        &assign.dimensions,
+                        dims,
                         assign.init.as_ref(),
                         ov.as_ref(),
                         data_type,
@@ -3790,12 +3798,18 @@ pub fn elaborate_module_with_defs(
                         // header pass called register_array_param, so a body
                         // decl fell to the scalar path and every element read
                         // 0. Same registration as the header site.
-                        if !assign.dimensions.is_empty() {
+                        let td_dims = if assign.dimensions.is_empty() {
+                            typedef_array_dims(data_type, &elab)
+                        } else {
+                            None
+                        };
+                        if !assign.dimensions.is_empty() || td_dims.is_some() {
+                            let dims = td_dims.as_deref().unwrap_or(&assign.dimensions);
                             if register_array_param(
                                 &mut elab,
                                 "",
                                 &assign.name.name,
-                                &assign.dimensions,
+                                dims,
                                 assign.init.as_ref(),
                                 None,
                                 data_type,

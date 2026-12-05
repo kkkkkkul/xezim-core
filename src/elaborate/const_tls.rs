@@ -135,6 +135,18 @@ thread_local! {
     /// an earlier one resolves.
     pub(super) static STRUCT_FIELDS_TLS: std::cell::RefCell<HashMap<String, Vec<(String, u32, u32)>>>
         = std::cell::RefCell::new(HashMap::default());
+    /// §13.4.1: a const function returning a typedef'd unpacked array models
+    /// its return variable as per-element locals. Indices (pattern order,
+    /// left bound first), element width and signedness let `return '<pattern>`
+    /// address the same slots the body wrote. Saved/restored around each call.
+    pub(super) static CONST_FN_RET_ARRAY: std::cell::RefCell<Option<(Vec<i64>, u32, bool)>> =
+        const { std::cell::RefCell::new(None) };
+    /// §7.4.2: unpacked-array locals and the return variable in a running const
+    /// function (`name → (indices, elem_w, signed)`), so whole-array or slice
+    /// blocking assignments (`a = '{default: 0}`, `a[N:0] = '{default: 0}`)
+    /// populate the per-element slots instead of bailing on a missing scalar.
+    pub(super) static CONST_FN_ARRAY_LOCALS: std::cell::RefCell<HashMap<String, (Vec<i64>, u32, bool)>> =
+        std::cell::RefCell::new(HashMap::default());
     /// Const-eval support for packed-array element select `a[i]` on an
     /// array-of-structs parameter: `name → element bit-width`. Lets
     /// `eval_const_expr_val` slice element `i` (`[i*elem_w +: elem_w]`) out of a

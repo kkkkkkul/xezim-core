@@ -163,7 +163,10 @@ pub(super) fn const_eval_user_call(
     let v = eval_const_user_function(&fd, &argv, Some(&shell.parameters), &shell, 0);
     CONST_FN_PACKAGE.with(|c| *c.borrow_mut() = prev_owner);
     CONST_FN_IN_UNIT.with(|c| c.set(prev_in_unit));
-    v
+    match v {
+        Some(ConstFnResult::Scalar(x)) => Some(x),
+        _ => None,
+    }
 }
 
 
