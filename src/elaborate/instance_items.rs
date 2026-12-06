@@ -1466,13 +1466,23 @@ pub(super) fn inline_instantiation_items(
                                                     local_map,
                                                     init_params,
                                                 ) {
-                                                    let whole = array_params::packed(&values);
-                                                    changed |= local_map.get(&assign.name.name)
-                                                        != Some(&whole);
-                                                    local_map.insert(
-                                                        assign.name.name.clone(),
-                                                        whole,
-                                                    );
+                                                    // §6.20.2: only a typedef-dimensioned
+                                                    // array needs its bare name bound to the
+                                                    // packed whole — nothing else gives it one.
+                                                    // An explicitly dimensioned array already
+                                                    // resolves through the per-element entries
+                                                    // below, and binding the packed whole under
+                                                    // the bare name made `A[i]` read the index
+                                                    // instead of the element value.
+                                                    if td_dims.is_some() {
+                                                        let whole = array_params::packed(&values);
+                                                        changed |= local_map.get(&assign.name.name)
+                                                            != Some(&whole);
+                                                        local_map.insert(
+                                                            assign.name.name.clone(),
+                                                            whole,
+                                                        );
+                                                    }
                                                     for (name, value) in values {
                                                         changed |=
                                                             local_map.get(&name) != Some(&value);
